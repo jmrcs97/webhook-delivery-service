@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  webhooks     Webhook[]
+}
+
+model Webhook {
+  id           String        @id @default(uuid())
+  url          String
+  events       String[]
+  secret       String
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  createdAt    DateTime      @default(now())
+  deliveries   Delivery[]
+  deliveryLogs DeliveryLog[]
+}
+
+model Event {
+  id         String     @id @default(uuid())
+  event      String
+  payload    Json
+  createdAt  DateTime   @default(now())
+  deliveries Delivery[]
+}
+
+model Delivery {
+  id           String   @id @default(uuid())
+  status       String
+  attempts     Int      @default(0)
+  lastResponse String?
+  createdAt    DateTime @default(now())
+
+  webhookId String
+  eventId   String
+
+  webhook Webhook @relation(fields: [webhookId], references: [id])
+  event   Event   @relation(fields: [eventId], references: [id])
+}
+
+model DeliveryLog {
+  id        String   @id @default(uuid())
+  webhookId String
+  webhook   Webhook  @relation(fields: [webhookId], references: [id])
+  eventType String
+  payload   Json
+  status    String
+  response  String?
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+}
